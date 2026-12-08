@@ -7,11 +7,11 @@ This set of scripts is intended to help you automate and configure a Hurricane E
 # Prerequisites
 
 > [!IMPORTANT]
-> This collection of scripts depends on [unifi-common](https://github.com/unifi-utilities/unifi-common). That must be set up and running before you can use these scripts.
+> This collection of scripts depends on [unifi-common](https://github.com/unifi-utilities/unifi-common). You must set it up and run it before you can use these scripts.
 
-You must first have an account set up with [Hurricane Electric Tunnel Broker](https://tunnelbroker.net) and a tunnel to use. Hurricane Electric requires that your device be pingable from Tunnel Broker's IP when you initially provide your IPv4 address. That connectivity must remain if you're using something like ddclient or inadyn to dynamically update your IP with Tunnel Broker.
+You must first set up an account with [Hurricane Electric Tunnel Broker](https://tunnelbroker.net) and create a tunnel to use. Hurricane Electric requires that your device be pingable from Tunnel Broker's IP when you initially provide your IPv4 address. That connectivity must remain if you're using something like ddclient or inadyn to update your IP with Tunnel Broker dynamically.
 
-This is my port-forward rule for allowing Hurricane Electric to ping my device from the internet (not needed if you're already allowing ping from the internet as a general rule) - Tunnel Broker's IP that the pings will come from is `66.220.2.74` at the time of writing.
+This is my firewall rule for allowing Hurricane Electric to ping my device from the internet (not needed if you're already allowing ping from the internet as a general rule). Tunnel Broker's IP, which the pings will come from, is `66.220.2.74` at the time of writing.
 
 <p align="center">
  <img src="https://user-images.githubusercontent.com/17893990/162670587-27812c6c-3259-4eaf-a1a4-19284b65957b.png" width="50%">
@@ -19,7 +19,7 @@ This is my port-forward rule for allowing Hurricane Electric to ping my device f
 
 # Caveat Emptor
 
-This script is not 'supported' in any way by Ubiquiti, and based on how the firewall rules are applied, you **MUST** turn off IPv6 on your WAN interfaces before you set this up. To 'transpose' the Unifi Firewall rules to the tunnel interface, I'm using a method that takes the IPv6 rules from your default WAN interface and applies them to your new tunnel interface instead. This is not a problem if you do not have IPv6 working from your ISP. Still, in the case where (without the tunnel) your WAN interface does have a valid IPv6 address already (perhaps you're just wanting to use a Hurricane Electric tunnel for a static IPv6 network), the firewall configuration script will leave your WAN exposed to IPv6 traffic. So, set your "IPv6 Connection" from your internet connection to `DISABLED` before you proceed.
+This script is not 'supported' in any way by Ubiquiti, and based on how the firewall rules are applied, you **MUST** turn off IPv6 on your WAN interfaces before you set this up. To 'transpose' the Unifi Firewall rules to the tunnel interface, I'm using a method that takes the IPv6 rules from your default WAN interface and applies them to your new tunnel interface instead. This isn't a problem if you don't have IPv6 working from your ISP. Still, in the case where (without the tunnel) your WAN interface does have a valid IPv6 address already (perhaps you're just wanting to use a Hurricane Electric tunnel for a static IPv6 network), the firewall configuration script will leave your WAN exposed to IPv6 traffic. So, set your "IPv6 Connection" from your internet connection to `DISABLED` before you proceed.
 
 This set of scripts is intended for users who use a Hurricane Electric tunnel to obtain IPv6 connectivity on a single interface. Currently, if you have multiple WANs in a load-balanced setup, OR if your WAN fails over to a secondary WAN, this set of scripts isn't yet robust enough to handle those situations. (See [Issue #1](https://github.com/telnetdoogie/UDMP-ipv6/issues/1))
 
@@ -34,10 +34,13 @@ This set of scripts is intended for users who use a Hurricane Electric tunnel to
 - Make both of those files executable:
   - `chmod +x /data/ipv6/enable-he-ipv6.sh`
   - `chmod +x /data/ipv6/configure-he-ipv6-chains.sh`
-- Edit the file [/data/ipv6/enable-he-ipv6.sh](/data/ipv6/enable-he-ipv6.sh) and change the two properties `REMOTE_ENDPOINT` and `LOCAL_IPV6` to match the values from `Server IPv4 Address` and `Client IPv6 Address` respectively
-  - those values can be found on tunnelbroker.net in your **tunnel details** page
+- Edit the file [/data/ipv6/enable-he-ipv6.sh](/data/ipv6/enable-he-ipv6.sh) and replace the placeholder values of `REMOTE_ENDPOINT` and `LOCAL_IPV6` with the values from `Server IPv4 Address` and `Client IPv6 Address` respectively
+  - those values can be found on tunnelbroker.net on your **tunnel details** page
+  - the script exits with an error in `/var/log/messages` if either value is left as a placeholder
 
 You can either reboot your device at this point, or run `/data/on_boot.d/41-enable-he-ipv6.sh` and `/data/on_boot.d/99-add-cronjobs.sh`.
+
+It is safe to run `/data/ipv6/enable-he-ipv6.sh` again at any time. The cron job also runs it every 5 minutes, so if your WAN IPv4 address changes, the tunnel's local endpoint is updated without a reboot.
 
 Log entries related to scripts running will show in `/var/log/messages` with a prefix of `user.info`
 
@@ -74,7 +77,7 @@ You should see entries similar to this:
 -A UBIOS_INPUT_USER_HOOK -i he-ipv6 -m comment --comment 00000001095216663482 -j UBIOS_WAN_LOCAL_USER
 ```
 
-...changing rules in the interface will have the side effect of wiping firewall/iptables rules and reapplying them to `eth8` and `eth9`. The cron job will scrape the new rules and will reapply them to the `he-ipv6` interface if they have been removed. In the cron job provided, this will occur as often as every minute (if the rules have indeed been changed), so there may be a slight lag (1 minute or less) between changing firewall rules and those rules being reapplied to the `he-ipv6` interface.
+Changing firewall rules in the UniFi interface wipes the iptables rules and reapplies them to your WAN interfaces (for example, `eth8` and `eth9`). The cron job will scrape the new rules and will reapply them to the `he-ipv6` interface if they have been removed. In the provided cron job, this runs as often as every minute (if the rules have changed), so there may be a slight lag (1 minute or less) between changing firewall rules and reapplying them to the `he-ipv6` interface.
 
 You can test that the rules are continuing to be updated by the cron job by making a change somewhere in the interface and observing the return of the iptables entries:
 
@@ -94,7 +97,7 @@ You can test that the rules are continuing to be updated by the cron job by maki
 # ip6tables-save | grep he-ipv6
 # ip6tables-save | grep he-ipv6
 
-( Wait a while here, rules should return after ~1 minute thanks to cron )
+( Wait a while here; rules should return after ~1 minute thanks to cron )
 
 # ip6tables-save | grep he-ipv6
 -A UBIOS_FORWARD_IN_USER -i he-ipv6 -m comment --comment 00000001095216663483 -j UBIOS_WAN2_PF_IN_USER
@@ -120,7 +123,7 @@ In the Network page, it would look like this:
 <img src="https://user-images.githubusercontent.com/17893990/162674285-a84787d6-853e-4b5d-94d4-8d26065d517a.png" width="50%">
 </p>
 
-It's a good idea to ensure that your firewall rules are working as you intend once your LAN clients have received IPv6 addresses. I use [this](http://www.ipv6scanner.com/cgi-bin/main.py) IPv6-capable port scanner to ensure that my expected rules are working correctly.
+It's a good idea to ensure your firewall rules work as intended once your LAN clients have received IPv6 addresses. I use [this](http://www.ipv6scanner.com/cgi-bin/main.py) IPv6-capable port scanner to ensure that my expected rules are working correctly.
 
 # Updating your dynamic IP with Tunnel Broker using inadyn
 

@@ -1,2 +1,4 @@
 MAILTO=""
-* * * * * root /data/ipv6/configure-he-ipv6-chains.sh | /usr/bin/logger
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+* * * * * root /data/ipv6/configure-he-ipv6-chains.sh 2>&1 | /usr/bin/logger -t configure-he-ipv6-chains
+*/5 * * * * root /data/ipv6/enable-he-ipv6.sh 2>&1 | /usr/bin/logger -t enable-he-ipv6
