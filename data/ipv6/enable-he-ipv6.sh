@@ -1,10 +1,12 @@
 #!/bin/bash
+# Creates the he-ipv6 tunnel to Hurricane Electric, or brings an existing one up to date.
+#
+# Safe to run more than once: it creates the tunnel if it is missing, updates its endpoints if your WAN IPv4 address
+# (or the HE server address below) has changed, and otherwise changes nothing. It runs at boot from
+# /data/on_boot.d/41-enable-he-ipv6.sh and every 5 minutes from cron. Messages go to /var/log/messages.
 
-# This script is safe to run more than once: it creates the tunnel if it is missing and
-# updates the local endpoint if your WAN IPv4 address has changed.
-
-# cron runs with a minimal PATH, so set one explicitly
-PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# cron runs with a minimal PATH, so add the system directories
+PATH="${PATH:+$PATH:}/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 # Remote endpoint used for your tunnel, HE calls this "Server IPv4 Address:" on tunnelbroker.net under Tunnel Details.
 REMOTE_ENDPOINT="YOUR_HE_SERVER_IPV4_ADDRESS"
@@ -53,14 +55,23 @@ if ip link show "$TUNNEL" >/dev/null 2>&1; then
   CURRENT_REMOTE=$(tunnel_field remote)
   CURRENT_LOCAL=$(tunnel_field local)
   if [ "$CURRENT_REMOTE" != "$REMOTE_ENDPOINT" ] || [ "$CURRENT_LOCAL" != "$LOCAL_ENDPOINT" ]; then
-    ip tunnel change "$TUNNEL" mode sit remote "$REMOTE_ENDPOINT" local "$LOCAL_ENDPOINT" ttl 255
+    if ! ip tunnel change "$TUNNEL" mode sit remote "$REMOTE_ENDPOINT" local "$LOCAL_ENDPOINT" ttl 255; then
+      logger -s -t enable-he-ipv6 -p INFO "Could not update $TUNNEL endpoints, exiting"
+      exit 1
+    fi
     logger -t enable-he-ipv6 -p INFO "Updated $TUNNEL endpoints: remote ${CURRENT_REMOTE:-none} -> $REMOTE_ENDPOINT, local ${CURRENT_LOCAL:-none} -> $LOCAL_ENDPOINT"
   fi
 else
-  ip tunnel add "$TUNNEL" mode sit remote "$REMOTE_ENDPOINT" local "$LOCAL_ENDPOINT" ttl 255
+  if ! ip tunnel add "$TUNNEL" mode sit remote "$REMOTE_ENDPOINT" local "$LOCAL_ENDPOINT" ttl 255; then
+    logger -s -t enable-he-ipv6 -p INFO "Could not create $TUNNEL, exiting"
+    exit 1
+  fi
   logger -t enable-he-ipv6 -p INFO "HE-IPV6 enabled"
 fi
 
-ip link set "$TUNNEL" up
-ip -6 addr replace "$LOCAL_IPV6" dev "$TUNNEL"
-ip -6 route replace ::/0 dev "$TUNNEL"
+if ! ip link set "$TUNNEL" up \
+  || ! ip -6 addr replace "$LOCAL_IPV6" dev "$TUNNEL" \
+  || ! ip -6 route replace ::/0 dev "$TUNNEL"; then
+  logger -s -t enable-he-ipv6 -p INFO "Could not bring up $TUNNEL with $LOCAL_IPV6 and a default route, exiting"
+  exit 1
+fi

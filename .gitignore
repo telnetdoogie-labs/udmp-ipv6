@@ -1,0 +1,7 @@
+# dotenv environment variables file
+.env
+
+# Local filesystem files
+.DS_Store
+__MACOSX/
+/.idea/*

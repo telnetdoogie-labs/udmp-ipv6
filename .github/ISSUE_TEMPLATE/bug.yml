@@ -1,0 +1,58 @@
+name: Bug Report
+title: "[BUG] - [Short description of the bug]"
+description: Report a reproducible bug.
+type: "Bug"
+labels: ["bug"]
+body:
+  - type: textarea
+    attributes:
+      label: Describe the bug
+      description: A clear and concise description of what the bug is, including any error messages.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: To reproduce
+      description: |
+        Steps to reproduce the behavior, e.g.:
+        1. The invoked command: `/data/ipv6/enable-he-ipv6.sh`
+        2. Additional steps/commands...
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected behavior
+      description: A clear and concise description of what you expected to happen.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Device and UniFi OS version
+      description: For example, UDM Pro on UniFi OS 4.1.13. Also say whether your WAN uses PPPoE or a VLAN.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Log file
+      description: Capture the output of `grep -E 'enable-he-ipv6|configure-he-ipv6-chains' /var/log/messages | tail -n 50` here.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Tunnel and route state
+      description: Capture the output of `ip tunnel show he-ipv6`, `ip -6 route show default` and `ip route get 8.8.8.8` here. Mask your public addresses if you prefer.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Firewall rules on the tunnel
+      description: Capture the output of `ip6tables-save | grep -i he-ipv6` here.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Additional context
+      description: Add any other context about the problem here.

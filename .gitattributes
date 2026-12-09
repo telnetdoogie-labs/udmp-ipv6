@@ -1,0 +1,8 @@
+# Scripts and cron entries run on the device and must remain LF on Windows checkouts.
+*.sh text eol=lf
+data/cronjobs/* text eol=lf
+
+# Left out of release tarballs and GitHub source archives.
+.github/ export-ignore
+AGENTS.md export-ignore
+tests/** export-ignore
