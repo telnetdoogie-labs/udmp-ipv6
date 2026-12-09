@@ -15,6 +15,11 @@ REMOTE_ENDPOINT="YOUR_HE_SERVER_IPV4_ADDRESS"
 # (include the prefix length, e.g. 2001:db8:1234::2/64)
 LOCAL_IPV6="YOUR_HE_CLIENT_IPV6_ADDRESS"
 
+# MTU for the tunnel. Leave empty to use your WAN interface's MTU minus 20 bytes for the tunnel header (1480 on a
+# 1500-byte WAN, 1472 on PPPoE). If some sites hang or don't load over IPv6, set this to the MTU on the Advanced tab of
+# your tunnel on tunnelbroker.net, or to 1280, which always works.
+TUNNEL_MTU=""
+
 TUNNEL=he-ipv6
 
 if [[ ! "${REMOTE_ENDPOINT}" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
@@ -24,6 +29,12 @@ fi
 
 if [[ "${LOCAL_IPV6}" != *:* ]]; then
   logger -s -t enable-he-ipv6 -p INFO "LOCAL_IPV6 is not set to a valid IPv6 address, edit $0"
+  exit 1
+fi
+
+# IPv6 needs at least 1280, and HE tunnels carry at most 1480
+if [[ -n "${TUNNEL_MTU}" ]] && { [[ ! "${TUNNEL_MTU}" =~ ^[1-9][0-9]*$ ]] || (( TUNNEL_MTU < 1280 || TUNNEL_MTU > 1480 )); }; then
+  logger -s -t enable-he-ipv6 -p INFO "TUNNEL_MTU must be empty or a number from 1280 to 1480, edit $0"
   exit 1
 fi
 
@@ -45,6 +56,31 @@ if [ -z "$LOCAL_ENDPOINT" ]; then
   exit 1
 elif [ $i -gt 0 ]; then
   logger -t enable-he-ipv6 -p INFO "Found route to $REMOTE_ENDPOINT after $i tries: $LOCAL_ENDPOINT"
+fi
+
+# Prints the value after <key> on the first line of a command's output, such as "mtu" from 'ip link show'
+field_after() {
+  awk -v key="$1" '{ for (i = 1; i < NF; i++) if ($i == key) { print $(i + 1); exit } }'
+}
+
+# Work out the tunnel MTU: TUNNEL_MTU if set, otherwise the WAN interface's MTU minus the 20-byte tunnel header
+MTU=$TUNNEL_MTU
+if [ -z "$MTU" ]; then
+  WAN_DEV=$(ip route get "$REMOTE_ENDPOINT" 2>/dev/null | field_after dev)
+  WAN_MTU=""
+  if [ -n "$WAN_DEV" ]; then
+    WAN_MTU=$(ip link show "$WAN_DEV" 2>/dev/null | field_after mtu)
+  fi
+  if [[ "$WAN_MTU" =~ ^[1-9][0-9]*$ ]]; then
+    MTU=$((WAN_MTU - 20))
+    if (( MTU > 1480 )); then
+      MTU=1480
+    elif (( MTU < 1280 )); then
+      MTU=1280
+    fi
+  else
+    logger -t enable-he-ipv6 -p INFO "Could not read the MTU of ${WAN_DEV:-the WAN interface}; leaving the $TUNNEL MTU as it is. Set TUNNEL_MTU in $0 to choose one"
+  fi
 fi
 
 tunnel_field() {
@@ -69,9 +105,19 @@ else
   logger -t enable-he-ipv6 -p INFO "HE-IPV6 enabled"
 fi
 
-if ! ip link set "$TUNNEL" up \
+CURRENT_MTU=$(ip link show "$TUNNEL" 2>/dev/null | field_after mtu)
+LINK_SETTINGS=(up)
+if [ -n "$MTU" ]; then
+  LINK_SETTINGS=(mtu "$MTU" up)
+fi
+
+if ! ip link set "$TUNNEL" "${LINK_SETTINGS[@]}" \
   || ! ip -6 addr replace "$LOCAL_IPV6" dev "$TUNNEL" \
   || ! ip -6 route replace ::/0 dev "$TUNNEL"; then
   logger -s -t enable-he-ipv6 -p INFO "Could not bring up $TUNNEL with $LOCAL_IPV6 and a default route, exiting"
   exit 1
+fi
+
+if [ -n "$MTU" ] && [ "$CURRENT_MTU" != "$MTU" ]; then
+  logger -t enable-he-ipv6 -p INFO "Set $TUNNEL MTU to $MTU (was ${CURRENT_MTU:-unknown})"
 fi

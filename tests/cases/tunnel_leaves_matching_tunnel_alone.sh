@@ -16,7 +16,7 @@ run_tunnel
 # Expect: the tunnel is not re-created or changed, and nothing is logged.
 expect_eq 0 "$tunnel_status" 'run succeeds'
 expect_eq "$(printf '%s\n' \
-  'link set he-ipv6 up' \
+  'link set he-ipv6 mtu 1480 up' \
   '-6 addr replace 2001:db8:1f0e::2/64 dev he-ipv6' \
   '-6 route replace ::/0 dev he-ipv6')" "$(cat "$IP_LOG")" 'only idempotent commands run'
 expect_eq '' "$(cat "$LOGGER_LOG")" 'quiet when nothing changed'

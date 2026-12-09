@@ -16,7 +16,7 @@ run_tunnel
 expect_eq 0 "$tunnel_status" 'run succeeds'
 expect_eq "$(printf '%s\n' \
   'tunnel add he-ipv6 mode sit remote 216.66.22.2 local 203.0.113.45 ttl 255' \
-  'link set he-ipv6 up' \
+  'link set he-ipv6 mtu 1480 up' \
   '-6 addr replace 2001:db8:1f0e::2/64 dev he-ipv6' \
   '-6 route replace ::/0 dev he-ipv6')" "$(cat "$IP_LOG")" 'tunnel created and configured'
 expect_file_contains "$LOGGER_LOG" 'HE-IPV6 enabled' 'creation is logged'

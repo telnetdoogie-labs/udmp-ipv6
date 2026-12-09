@@ -27,7 +27,7 @@ These scripts are for a Hurricane Electric tunnel on a single WAN. If you have m
 ## What these scripts actually do
 
 1. At boot, `41-enable-he-ipv6.sh` waits 60 seconds for networking, then runs `enable-he-ipv6.sh`
-2. `enable-he-ipv6.sh` waits for a route to the Hurricane Electric server, creates the `he-ipv6` tunnel from your current WAN address, gives it your tunnel's IPv6 address, and makes it the IPv6 default route. If the tunnel already exists with the right addresses, it changes nothing. It stops with a message in `/var/log/messages` if your tunnel details haven't been filled in or there is no route
+2. `enable-he-ipv6.sh` waits for a route to the Hurricane Electric server, creates the `he-ipv6` tunnel from your current WAN address, sets its MTU (see [Tunnel MTU](#tunnel-mtu)), gives it your tunnel's IPv6 address, and makes it the IPv6 default route. If the tunnel already exists with the right addresses, it changes nothing. It stops with a message in `/var/log/messages` if your tunnel details haven't been filled in or there is no route
 3. `99-add-cronjobs.sh` installs the cron entries in `/etc/cron.d`, which does not survive a reboot
 4. Every 5 minutes, cron runs `enable-he-ipv6.sh` again, so the tunnel follows a new WAN IPv4 address without a reboot
 5. Every minute, cron runs `configure-he-ipv6-chains.sh`. It finds your active WAN interface (including PPPoE and VLAN WANs) and, if UniFi has written IPv6 rules for it, moves them to `he-ipv6` in a single save and restore. With nothing to change, it changes nothing. It never restores an empty or partial rule set, and only rewrites the exact WAN interface name (`eth8` never touches `eth80` or `eth8.10`)
@@ -61,6 +61,7 @@ SSH into your device and set up the files:
 - Edit the file `/data/ipv6/enable-he-ipv6.sh` and replace the placeholder values of `REMOTE_ENDPOINT` and `LOCAL_IPV6` with the values from `Server IPv4 Address` and `Client IPv6 Address` respectively
   - those values can be found on tunnelbroker.net on your **tunnel details** page
   - the script exits with an error in `/var/log/messages` if either value is left as a placeholder
+  - leave `TUNNEL_MTU` empty unless you need it (see [Tunnel MTU](#tunnel-mtu))
 
 You can either reboot your device at this point, or run `/data/on_boot.d/41-enable-he-ipv6.sh` and `/data/on_boot.d/99-add-cronjobs.sh`.
 
@@ -137,6 +138,17 @@ You can test that the rules are continuing to be updated by the cron job by maki
 
 ```
 
+## Tunnel MTU
+
+The tunnel wraps each IPv6 packet in a 20-byte IPv4 header, so its MTU must be 20 bytes smaller than your WAN's. With `TUNNEL_MTU` left empty, `enable-he-ipv6.sh` sets it from the WAN interface the tunnel uses: 1480 on a standard 1500-byte WAN, and 1472 on PPPoE (1492). It is kept between 1280, the IPv6 minimum, and 1480, the largest Hurricane Electric tunnels carry. Changes are logged to `/var/log/messages`.
+
+If some websites hang or never finish loading over IPv6 while others work (see [#7](https://github.com/telnetdoogie-labs/udmp-ipv6/issues/7) and [#12](https://github.com/telnetdoogie-labs/udmp-ipv6/issues/12)), the MTU is too large somewhere along the path:
+
+1. On tunnelbroker.net, open your tunnel's **Advanced** tab and note the **MTU**. Set `TUNNEL_MTU` in `/data/ipv6/enable-he-ipv6.sh` to the same value, or set both to a lower value.
+2. If that doesn't help, set `TUNNEL_MTU="1280"`. Every IPv6 path supports it, at a small cost in throughput.
+
+The change applies the next time the script runs (within 5 minutes), or right away if you run `/data/ipv6/enable-he-ipv6.sh` yourself.
+
 ## Assigning IPv6 addresses to your LAN clients
 
 To assign IPv6 addresses to your LAN, you should request a routed /48 from the Tunnel Broker. You can now manually partition your /48 into as many /64s as you need, and use the "static" assignments on each LAN you want to serve IPv6 addresses to via DHCP.
@@ -194,7 +206,7 @@ expect_file_absent "$IP6TABLES_RESTORED" 'nothing restored after a failed save'
 
 `tests/lib/test_env.sh` provides the disposable-image safety guard and named assertions. `tests/lib/chains_fixture.sh` mocks `ip`, `ip6tables-save` and `ip6tables-restore`; `tests/lib/tunnel_fixture.sh` mocks `ip`, `logger` and `sleep`. The scripts read a few `UDMP_IPV6_*` variables so tests can point them at these mocks; on a device they use the real paths. `tunnel_*` cases fill in the tunnel details in a copy of `enable-he-ipv6.sh`, as the installation steps tell users to.
 
-The mocked cases cover WAN detection (gateway, PPPoE and VLAN), exact interface matching, stale-entry cleanup, idempotence, failed and empty saves, overlapping runs, tunnel creation and endpoint updates, and cron file installation. They do not run real `ip` or `ip6tables` commands, and do not substitute for testing on a device.
+The mocked cases cover WAN detection (gateway, PPPoE and VLAN), exact interface matching, stale-entry cleanup, idempotence, failed and empty saves, overlapping runs, tunnel creation and endpoint updates, tunnel MTU, and cron file installation. They do not run real `ip` or `ip6tables` commands, and do not substitute for testing on a device.
 
 ### Validation status
 
