@@ -8,5 +8,3 @@ Download `udmp-ipv6.tar.gz` below, copy the files under `data/` to the same path
 ```
 
 New here? Follow the [README](https://github.com/{{ repo }}/blob/{{ tag }}/README.md) first.
-
-{{ changelog }}
