@@ -227,7 +227,7 @@ PRs are **VERY** welcome here. Read [AGENTS.md](AGENTS.md) before you start; it 
 
 - Original work by [@telnetdoogie](https://github.com/telnetdoogie)
 - Waiting for a route to the tunnel server by [@bictorv](https://github.com/bictorv)
-- Repo contributions and maintenance by [@bslatyer](https://github.com/bslatyer)
+- Repo contributions and maintenance by [@xmarqs](https://github.com/xmarqs)
 
 [udmp-ipv6-last-commit]: https://img.shields.io/github/last-commit/telnetdoogie-labs/udmp-ipv6.svg
 [udmp-ipv6-issues]: https://img.shields.io/github/issues/telnetdoogie-labs/udmp-ipv6.svg
