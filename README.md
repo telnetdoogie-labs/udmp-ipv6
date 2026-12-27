@@ -71,18 +71,18 @@ Log entries from the scripts show in `/var/log/messages` with a prefix of `user.
 
 ## Checking that it works
 
-To confirm that IPv6 is working, while logged into your device and after all scripts are installed and have been executed, run `ping6 2600::` and look for a valid response:
+To confirm that IPv6 is working, while logged into your device and after all scripts are installed and have been executed, run `ping6 2606:4700:4700::1111` and look for a valid response:
 
 ```
-# ping6 2600::
-PING 2600:: (2600::): 56 data bytes
-64 bytes from 2600::: seq=0 ttl=53 time=32.721 ms
-64 bytes from 2600::: seq=1 ttl=53 time=32.720 ms
-64 bytes from 2600::: seq=2 ttl=53 time=45.699 ms
-64 bytes from 2600::: seq=3 ttl=53 time=32.905 ms
-64 bytes from 2600::: seq=4 ttl=53 time=32.579 ms
+# ping6 2606:4700:4700::1111
+PING 2606:4700:4700::1111 (2606:4700:4700::1111): 56 data bytes
+64 bytes from 2606:4700:4700::1111: seq=0 ttl=53 time=32.721 ms
+64 bytes from 2606:4700:4700::1111: seq=1 ttl=53 time=32.720 ms
+64 bytes from 2606:4700:4700::1111: seq=2 ttl=53 time=45.699 ms
+64 bytes from 2606:4700:4700::1111: seq=3 ttl=53 time=32.905 ms
+64 bytes from 2606:4700:4700::1111: seq=4 ttl=53 time=32.579 ms
 ^C
---- 2600:: ping statistics ---
+--- 2606:4700:4700::1111 ping statistics ---
 5 packets transmitted, 5 packets received, 0% packet loss
 round-trip min/avg/max = 32.579/35.324/45.699 ms
 ```
