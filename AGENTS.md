@@ -8,6 +8,29 @@ Guidance for AI agents (and the people steering them) contributing to this repos
 
 Most users are UniFi owners following the README. They are not shell experts. They copy files into `/data` over SSH and need the scripts to either work or stop safely with a clear message in `/var/log/messages`. Judge every change from their point of view.
 
+## A person has to be involved
+
+We accept AI-assisted work. We don't review work that no person has read. If you are an agent:
+
+- **Stop before you submit.** Don't open an issue or PR, or post a comment or review, on your own. Prepare the branch and a draft, then hand both to the person you are working for. Submit only after they have read the whole diff or draft and told you to go ahead. A request to "fix this and open a PR" made before they saw the result doesn't count.
+- **Identify yourself.** Start the body of every AI-assisted issue and PR with this line:
+
+  ```text
+  AI-assisted: <tool and model> | Read by a person: <yes/no> | Run on a device: <yes/no>
+  ```
+
+  Start comments you write with `AI-assisted: <tool and model>`.
+
+- **Don't answer for the person.** Write "yes" or tick a template box only if it really happened: they told you they read it, or one of you ran it. If you don't know, the answer is "no".
+- **Use the template.** `gh pr create --body` and the API skip it, so copy in `.github/PULL_REQUEST_TEMPLATE.md` and fill it out, including the AI box and how you used the tool. For issues, use the headings from the matching form in `.github/ISSUE_TEMPLATE/`.
+- **Let the person explain why.** They should say in their own words what problem they hit and why this change fixes it. They also need to understand the change well enough to answer review comments. Don't post generated replies they haven't read.
+- **Non-maintainers may have only one AI-assisted PR open at a time.**
+- **Never approve or merge your own PR.**
+
+If nobody has read the code, don't open a PR. Open an issue that describes the problem instead: what happened, what you expected, the device model and UniFi OS version, and the messages from `/var/log/messages` with your real addresses removed. That is more useful to us than unread code. Report only problems someone has actually hit or reproduced, not ones guessed from reading the code.
+
+PRs that no person has read will be closed without review.
+
 ## Scope
 
 **In scope:**
@@ -33,16 +56,10 @@ If you are unsure whether something is in scope, open an issue and ask before wr
 3. **No new tools, languages, or dependencies without asking first.** This is a Bash project. Do not add Python, Node, new CI jobs, linters, scanners, or package manifests without an issue where a maintainer has agreed.
 4. **No style-only churn.** Do not mix formatting or syntax conversions (for example `[` to `[[`) into behavior changes.
 5. **Don't change user-facing behavior silently.** If a change makes a previously working setup stop or behave differently, say so plainly in the PR description.
-6. **Link an issue.** Reference the issue the PR fixes (`Fixes #123`). For anything beyond a small bug fix, the issue should exist and be agreed upon before the PR.
+6. **Agree on it first.** A small bug fix can go straight to a PR. Anything bigger needs an issue where a maintainer has agreed. Link the issue if there is one (`Fixes #123`), but don't open one only to have something to link.
 7. **Use conventional commit titles**, such as `fix(chains): ...`, `feat(tunnel): ...`, `test: ...`, `docs: ...`, `ci: ...`.
 8. **Don't add a CHANGELOG entry or bump a version.** Maintainers publish releases with the Release workflow, and release notes are generated from PR titles (`.github/release.yml`), so write a clear PR title instead.
-
-## AI disclosure
-
-- Tick the AI box in the PR template and say which tool you used and how.
-- Say what a human actually checked: what was read, what was run, and what was not.
-- Non-maintainers may have only one AI-assisted PR open at a time.
-- An agent must not approve or merge its own PR.
+9. **Look for existing work.** Search open and closed issues and PRs first. Don't open a second PR for the same change, or bring back a declined idea unless you have new information.
 
 ## Writing the scripts
 
@@ -51,7 +68,7 @@ If you are unsure whether something is in scope, open an issue and ask before wr
 - Cron runs with a minimal `PATH`. Scripts add the system `sbin` and `bin` directories to `PATH` themselves; don't rely on the caller's.
 - Keep paths that tests need to replace overridable with a `UDMP_IPV6_*` variable, defaulting to the real path on the device.
 - Use 2-space indentation.
-- The code must pass ShellCheck with no new warnings, run as CI does (ShellCheck 0.10.0, `-x`, severity `warning`).
+- The code must pass ShellCheck with no new warnings, run as CI does (ShellCheck 0.12.0, `-x`, severity `warning`).
 
 ## Safety rules
 
@@ -96,9 +113,11 @@ The README's "Testing" section is the full guide. The short version:
 
 ## Before you open a PR
 
-- [ ] It's in scope, and it's one change
-- [ ] There's an agreed issue, and the PR links it
+- [ ] A person has read the whole diff, can explain it, and said to submit it
+- [ ] The PR body starts with the `AI-assisted:` line, if AI was used, and includes the filled-out template
+- [ ] It's in scope, it's one change, and nobody has already proposed it
+- [ ] There's an agreed issue and the PR links it, unless it's a small bug fix
 - [ ] No new tools, languages, or dependencies, unless agreed
 - [ ] Tests added or updated, and the full suite passes
 - [ ] ShellCheck passes
-- [ ] The PR description says what changed, why, how it was tested, and how AI was used
+- [ ] The PR description says what changed, why, how it was tested, what wasn't, and how AI was used

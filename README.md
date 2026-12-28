@@ -217,17 +217,19 @@ The mocked cases cover WAN detection (gateway, PPPoE and VLAN), exact interface 
 
 PRs are **VERY** welcome here. Read [AGENTS.md](AGENTS.md) before you start; it applies to human contributors too.
 
-1. Open an [Issue](https://github.com/telnetdoogie-labs/udmp-ipv6/issues)
+1. Open an [Issue](https://github.com/telnetdoogie-labs/udmp-ipv6/issues) and wait for a maintainer to agree on the approach. You can skip this for a small bug fix.
 2. [Fork the repo](https://github.com/telnetdoogie-labs/udmp-ipv6/fork)
 3. Make and test your change on real hardware
-4. Submit a PR back to this repo, and link with a comment to the Issue you created.
+4. Submit a PR back to this repo, and link the Issue if you opened one.
 5. Provide details on what you did, what you've tested it on, and the results of those tests.
+
+Using AI? Follow [AGENTS.md](AGENTS.md): start your issue or PR with its `AI-assisted:` line, read everything before you submit it, and keep to one AI-assisted PR at a time. PRs that no person has read will be closed without review.
 
 ## Credits
 
 - Original work by [@telnetdoogie](https://github.com/telnetdoogie)
 - Waiting for a route to the tunnel server by [@bictorv](https://github.com/bictorv)
-- Repo contributions and maintenance by [@xmarqs](https://github.com/xmarqs)
+- Repo contributions and maintenance by [@ajmarqs](https://github.com/ajmarqs)
 
 [udmp-ipv6-last-commit]: https://img.shields.io/github/last-commit/telnetdoogie-labs/udmp-ipv6.svg
 [udmp-ipv6-issues]: https://img.shields.io/github/issues/telnetdoogie-labs/udmp-ipv6.svg
